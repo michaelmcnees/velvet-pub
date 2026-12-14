@@ -1,0 +1,84 @@
+# Velvet on TrueNAS: paste into Apps > Discover Apps > Install via YAML,
+# or run anywhere with `docker compose up -d`.
+#
+# Set these before the first start:
+#   APP_KEY            run `docker run --rm ghcr.io/michaelmcnees/velvet key:generate --show`
+#   APP_URL            the address you'll open Velvet at, e.g. https://velvet.example.com
+#   POSTGRES_PASSWORD  any long random string
+#   MEDIA_PATH         the dataset that holds your library; Velvet writes uploads and new folders here
+#   DATA_PATH          a dataset for Velvet's own files (thumbnails, previews, logs)
+#   DB_PATH            a dataset for the Postgres database
+#   TRUSTED_PROXIES    your reverse proxy's IP or CIDR, so login throttling sees real visitor IPs
+#   TRUSTED_HOSTS      optional; extra hostnames or IPs Velvet answers to besides APP_URL's, e.g. a
+#                      cluster service name that Whisparr's webhook calls
+#   WORKER_CONCURRENCY optional; how many files are processed at once (default 2)
+
+x-velvet: &velvet
+    image: ghcr.io/michaelmcnees/velvet:latest
+    build: .
+    restart: unless-stopped
+    environment: &velvet-env
+        APP_NAME: Velvet
+        APP_KEY: ${APP_KEY:?set APP_KEY}
+        APP_URL: ${APP_URL:-http://localhost:8000}
+        DATABASE_URL: postgres://velvet:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db/velvet?sslmode=disable
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+        TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
+        SESSION_DRIVER: database
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+        AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+        AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+        AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+        AWS_BUCKET: ${AWS_BUCKET:-}
+        AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+        AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-true}
+        TZ: ${TZ:-America/Detroit}
+    volumes:
+        - ${MEDIA_PATH:?set MEDIA_PATH}:/media
+        - ${DATA_PATH:-./storage}:/app/storage
+    depends_on:
+        db:
+            condition: service_healthy
+
+services:
+    app:
+        <<: *velvet
+        command: ['serve']
+        ports:
+            - '${VELVET_PORT:-8000}:8000'
+
+    worker:
+        <<: *velvet
+        command: ['worker']
+        environment:
+            <<: *velvet-env
+            RUN_MIGRATIONS: 'false'
+            WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+        healthcheck:
+            disable: true
+
+    scheduler:
+        <<: *velvet
+        command: ['scheduler']
+        environment:
+            <<: *velvet-env
+            RUN_MIGRATIONS: 'false'
+        healthcheck:
+            disable: true
+
+    db:
+        image: postgres:17
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: velvet
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+            POSTGRES_DB: velvet
+        volumes:
+            - ${DB_PATH:-./storage/postgres}:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U velvet -d velvet']
+            interval: 10s
+            timeout: 5s
+            retries: 10
