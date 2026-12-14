@@ -1,8 +1,24 @@
 # Velvet
 
-A self-hosted, mobile-first library for a private photo and video collection. Velvet replaces Stash with user profiles, shared collections, separate homemade libraries and first-class creator pages.
+A private, self-hosted companion for sexual health, intimacy and a personal media collection. The goal is something like a meditation app for sexual wellbeing: calm, guided routines first, with a private library alongside them rather than at the centre.
+
+Velvet is mobile-first (installable as a PWA), built for a household or a couple, and keeps everything on your own server.
 
 Built on [Laravel for Go](https://laravel.com/go) with Inertia, React, TypeScript, Tailwind and Postgres.
+
+## What's in it
+
+**Wellbeing.** Guided self-checks (breast/chest and testicular), adapted from NHS guidance and attributed under the Open Government Licence. Each person keeps a private log with a monthly reminder; nothing in it is shared with a partner. This is general guidance, not medical advice.
+
+**Together.** Features for partners: a shared or private diary, Explore (an original library of positions and ideas with private Want and Loved marks, where a partner only sees wants you both share), games (yes/no/maybe matching, prompt cards, dice), date night planning, and a toy collection with care notes and a wishlist.
+
+**Media collection.** Libraries of photos and videos with fast mobile browsing, a full-screen reel viewer, collections, personal lists and favorites, creator and studio pages, tags, bookmarks for videos hosted elsewhere, uploads from a phone, duplicate finding and a Stash import. Whisparr and RedGIFs Discover can bring in new content. Homemade libraries stay separate and are never sent to outside services.
+
+The home screen is a dashboard that leads with Together and Wellbeing. Upkeep tools such as libraries, processing, duplicates and trash live under Manage.
+
+## Direction
+
+Wellbeing and partner features come first; the media collection is one part of the app. Planned work grows the guided content (more routines, reminders and educational material) and keeps the library private by default. Health content is adapted only from openly licensed, reputable sources and is always attributed.
 
 ## Development
 
@@ -36,7 +52,3 @@ docker compose exec app /app/app stash:import --map /data=/media /app/storage/st
 ```
 
 Files are matched by OSHash, then by path. The import only fills in details Velvet doesn't have yet and adds tags and creators without removing any, so it's safe to run again. Files inside zip archives are skipped, and Stash galleries come over later with collections.
-
-## Roadmap
-
-See the architecture and roadmap doc linked in the project. Phase 0 is the foundation (sign-in, users, roles, Docker Compose); later phases add library scanning, the PWA browser, collections and sharing, creators, Whisparr and auto-tagging.
